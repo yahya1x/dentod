@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model SuperAdmin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("super_admins")
+}
+
+model Module {
+  id          String          @id @default(cuid())
+  key         String          @unique
+  name        String
+  description String
+  icon        String?
+  category    String
+  sortOrder   Int             @default(0) @map("sort_order")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  packages    PackageModule[]
+
+  @@map("modules")
+}
+
+model Package {
+  id          String          @id @default(cuid())
+  name          String          @unique
+  description   String?
+  price         Decimal?
+  discountPrice Decimal?        @map("discount_price")
+  billingPeriod String          @default("monthly") @map("billing_period")
+  isPopular     Boolean         @default(false) @map("is_popular")
+  sortOrder     Int             @default(0) @map("sort_order")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+  modules       PackageModule[]
+  bullets       PackageBullet[]
+  tenants       Tenant[]
+
+  @@map("packages")
+}
+
+model PackageModule {
+  packageId String  @map("package_id")
+  moduleKey String  @map("module_key")
+  package   Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  module    Module  @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@id([packageId, moduleKey])
+  @@map("package_modules")
+}
+
+model PackageBullet {
+  id        String  @id @default(cuid())
+  packageId String  @map("package_id")
+  text      String
+  included  Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+  package   Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@map("package_bullets")
+}
+
+model Tenant {
+  id                  String   @id @default(cuid())
+  name                String
+  subdomain           String   @unique
+  logoUrl             String?  @map("logo_url")
+  primaryColor        String   @default("#6366f1") @map("primary_color")
+  secondaryColor      String   @default("#10b981") @map("secondary_color")
+  defaultMode         String   @default("light") @map("default_mode")
+  isMultiDoctor       Boolean  @default(false) @map("is_multi_doctor")
+  bookingFlow         String   @default("doctor_first") @map("booking_flow")
+  reminderHoursBefore Int      @default(48) @map("reminder_hours_before")
+  active              Boolean  @default(true)
+  packageId           String   @map("package_id")
+  package             Package  @relation(fields: [packageId], references: [id])
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("tenants")
+}
+
+model HelpCategory {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  slug        String        @unique
+  icon        String        @default("HelpCircle")
+  color       String        @default("indigo")
+  order       Int           @default(0)
+  isActive    Boolean       @default(true) @map("is_active")
+  articles    HelpArticle[]
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@index([isActive, order])
+  @@map("help_categories")
+}
+
+model HelpArticle {
+  id          String       @id @default(cuid())
+  title       String
+  slug        String       @unique
+  content     String
+  description String
+  categoryId  String       @map("category_id")
+  category    HelpCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  isPublished Boolean      @default(false) @map("is_published")
+  views       Int          @default(0)
+  helpful     Int          @default(0)
+  notHelpful  Int          @default(0) @map("not_helpful")
+  order       Int          @default(0)
+  tags        String[]     @default([])
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  @@index([categoryId, isPublished, order])
+  @@map("help_articles")
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  message   String
+  clinicName String? @map("clinic_name")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contact_submissions")
+}
